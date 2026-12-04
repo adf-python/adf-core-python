@@ -32,6 +32,11 @@ from adf_core_python.core.component.action.extend_action import ExtendAction
 from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
 
 
+# RCRS extends the clear rectangle behind the agent and stores whole m² costs.
+_CLEAR_BACK_OFFSET_MM = 510
+_MIN_EFFECTIVE_CLEAR_AREA_MM2 = 1_000_000
+
+
 class DefaultExtendActionClear(ExtendAction):
   def __init__(
     self,
@@ -47,6 +52,7 @@ class DefaultExtendActionClear(ExtendAction):
     self._clear_distance = float(
       self.scenario_info.get_value("clear.repair.distance", 0.0)
     )
+    self._clear_radius = float(self.scenario_info.get_value("clear.repair.rad", 0.0))
     self._forced_move = float(
       develop_data.get_value(
         "adf_core_python.implement.action.DefaultExtendActionClear.forced_move",
@@ -621,15 +627,64 @@ class DefaultExtendActionClear(ExtendAction):
 
     if clear_blockade is not None:
       if min_point_distance < self._clear_distance:
+        if min_point_distance == 0:
+          return ActionClear(clear_blockade)
         vector = self._scale_clear(self._get_vector(agent_x, agent_y, clear_x, clear_y))
         clear_x = int(agent_x + vector[0])
         clear_y = int(agent_y + vector[1])
+        if (clear_x, clear_y) == (agent_x, agent_y) or self._clear_area_is_too_small(
+          agent_x, agent_y, clear_x, clear_y, blockades
+        ):
+          return ActionClear(clear_blockade)
         return ActionClearArea(clear_x, clear_y)
       position = police_entity.get_position()
       if position is not None:
         return ActionMove([position], clear_x, clear_y)
 
     return None
+
+  def _clear_area_is_too_small(
+    self,
+    x: int,
+    y: int,
+    target_x: int,
+    target_y: int,
+    blockades: set[Blockade],
+  ) -> bool:
+    if self._clear_radius <= 0:
+      return False
+
+    # Match the rectangular footprint of RCRS clear.Geometry.getClearArea.
+    dx, dy = target_x - x, target_y - y
+    distance = math.hypot(dx, dy)
+    ux, uy = dx / distance, dy / distance
+    length = min(distance, self._clear_distance)
+    back_x, back_y = x - ux * _CLEAR_BACK_OFFSET_MM, y - uy * _CLEAR_BACK_OFFSET_MM
+    front_x, front_y = x + ux * length, y + uy * length
+    side_x, side_y = -uy * self._clear_radius, ux * self._clear_radius
+    footprint = Polygon(
+      [
+        (int(back_x + side_x), int(back_y + side_y)),
+        (int(front_x + side_x), int(front_y + side_y)),
+        (int(front_x - side_x), int(front_y - side_y)),
+        (int(back_x - side_x), int(back_y - side_y)),
+      ]
+    )
+    if footprint.area < _MIN_EFFECTIVE_CLEAR_AREA_MM2:
+      return True
+
+    overlap = 0.0
+    for blockade in blockades:
+      apexes = blockade.get_apexes()
+      if apexes is None or len(apexes) < 6 or len(apexes) % 2:
+        return False
+      shape = Polygon(list(zip(apexes[::2], apexes[1::2], strict=True)))
+      if not shape.is_valid:
+        return False
+      overlap += footprint.intersection(shape).area
+      if overlap >= _MIN_EFFECTIVE_CLEAR_AREA_MM2:
+        return False
+    return True
 
   def _index_of(self, list: list[EntityID], x: EntityID) -> int:
     return list.index(x) if x in list else -1
