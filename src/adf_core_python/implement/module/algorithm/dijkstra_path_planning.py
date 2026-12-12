@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+import heapq
+from itertools import count
 
 from rcrscore.entities import Area, Building, EntityID, Road
 
@@ -10,7 +11,6 @@ from adf_core_python.core.agent.info.scenario_info import ScenarioInfo
 from adf_core_python.core.agent.info.world_info import WorldInfo
 from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
-from adf_core_python.implement.module.algorithm._shortest_path import shortest_path
 
 
 class DijkstraPathPlanning(PathPlanning):
@@ -69,12 +69,33 @@ class DijkstraPathPlanning(PathPlanning):
   def _shortest_path(
     self, source: EntityID, targets: set[EntityID]
   ) -> tuple[list[EntityID], float]:
-    if source not in self.graph:
+    if source not in self.graph or not targets:
       return [], float("inf")
 
-    return shortest_path(source, targets, self._neighbors)
+    sequence = count()
+    queue: list[tuple[float, int, EntityID]] = [(0.0, next(sequence), source)]
+    distances = {source: 0.0}
+    previous: dict[EntityID, EntityID] = {}
 
-  def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
-    for neighbor, weight in self.graph[node]:
-      if neighbor in self.graph:
-        yield neighbor, weight
+    while queue:
+      current_distance, _, current = heapq.heappop(queue)
+      if current_distance > distances[current]:
+        continue
+      if current in targets:
+        path = [current]
+        while current in previous:
+          current = previous[current]
+          path.append(current)
+        path.reverse()
+        return path, current_distance
+
+      for neighbor, weight in self.graph[current]:
+        if neighbor not in self.graph:
+          continue
+        new_distance = current_distance + weight
+        if new_distance < distances.get(neighbor, float("inf")):
+          distances[neighbor] = new_distance
+          previous[neighbor] = current
+          heapq.heappush(queue, (new_distance, next(sequence), neighbor))
+
+    return [], float("inf")

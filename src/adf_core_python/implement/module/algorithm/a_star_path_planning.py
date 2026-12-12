@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import heapq
 from collections.abc import Iterable
+from itertools import count
 
 from rcrscore.entities import Area, Building, Entity, EntityID, Road
 
@@ -12,7 +14,6 @@ from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import (
   PathPlanning,
 )
-from adf_core_python.implement.module.algorithm._shortest_path import shortest_path
 
 
 class AStarPathPlanning(PathPlanning):
@@ -71,12 +72,33 @@ class AStarPathPlanning(PathPlanning):
       return [from_entity_id]
     targets = destination_entity_ids.intersection(self._graph)
 
-    def estimate(node: EntityID) -> float:
-      # The nearest straight-line distance bounds the cost to any reachable goal.
-      return min(self.heuristic(node, target) for target in targets)
+    if not targets:
+      return []
 
-    path, _ = shortest_path(from_entity_id, targets, self._neighbors, estimate)
-    return path
+    sequence = count()
+    queue = [(0.0, next(sequence), 0.0, from_entity_id)]
+    g_score = {from_entity_id: 0.0}
+    came_from: dict[EntityID, EntityID] = {}
+
+    while queue:
+      _, _, cost, current = heapq.heappop(queue)
+      if cost > g_score[current]:
+        continue
+      if current in targets:
+        return self.reconstruct_path(came_from, current)
+
+      for neighbor, weight in self._neighbors(current):
+        new_cost = cost + weight
+        if new_cost >= g_score.get(neighbor, float("inf")):
+          continue
+        came_from[neighbor] = current
+        g_score[neighbor] = new_cost
+        priority = new_cost
+        if neighbor not in targets:
+          priority += min(self.heuristic(neighbor, target) for target in targets)
+        heapq.heappush(queue, (priority, next(sequence), new_cost, neighbor))
+
+    return []
 
   def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
     for neighbor in self._graph.get(node, ()):
