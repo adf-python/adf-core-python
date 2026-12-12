@@ -1,7 +1,9 @@
 from unittest.mock import Mock, patch
 
 import pytest
-from rcrscore.entities import EntityID
+from rcrscore.entities import EntityID, Road
+
+from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
 
 from adf_core_python.implement.module.algorithm.a_star_path_planning import (
   AStarPathPlanning,
@@ -12,9 +14,7 @@ from adf_core_python.implement.module.algorithm.dijkstra_path_planning import (
 from adf_core_python.implement.module.complex.default_search import DefaultSearch
 
 
-def make_search(
-  position: EntityID | None, planner: DijkstraPathPlanning | AStarPathPlanning
-) -> DefaultSearch:
+def make_search(position: EntityID | None, planner: PathPlanning) -> DefaultSearch:
   agent = Mock()
   agent.get_position_entity_id.return_value = position
   manager = Mock()
@@ -22,6 +22,7 @@ def make_search(
   return DefaultSearch(agent, Mock(), Mock(), manager, Mock())
 
 
+@pytest.mark.parametrize("planner_type", [DijkstraPathPlanning, AStarPathPlanning])
 @pytest.mark.parametrize(
   ("position", "targets", "expected"),
   [
@@ -33,38 +34,88 @@ def make_search(
   ],
 )
 def test_nearest_reachable_building(
-  position: int | None, targets: list[int], expected: int | None
+  planner_type: type[PathPlanning],
+  position: int | None,
+  targets: list[int],
+  expected: int | None,
 ) -> None:
   start, far, via, near, isolated = map(EntityID, range(1, 6))
+  weights = {(start, far): 10, (start, via): 1, (via, near): 2}
+  roads = []
+  for node in (start, far, via, near, isolated):
+    road = Mock(spec=Road)
+    road.get_entity_id.return_value = node
+    road.get_neighbors.return_value = [v for u, v in weights if u == node]
+    roads.append(road)
   world = Mock()
-  world.get_entities_of_types.return_value = []
-  planner = DijkstraPathPlanning(Mock(), world, Mock(), Mock(), Mock())
-  planner.graph = {
-    start: [(far, 10), (via, 1)],
-    via: [(near, 2)],
-    far: [],
-    near: [],
-    isolated: [],
-  }
+  world.get_entities_of_types.return_value = roads
+  world.get_distance.side_effect = lambda entity_id1, entity_id2: weights[
+    entity_id1, entity_id2
+  ]
+  planner = planner_type(Mock(), world, Mock(), Mock(), Mock())
   search = make_search(EntityID(position) if position is not None else None, planner)
   search._unreached_building_ids = set(map(EntityID, targets))
   search._result = far
-  with patch.object(
-    planner, "_shortest_path", wraps=planner._shortest_path
-  ) as shortest:
+  with (
+    patch.object(
+      planner,
+      "get_path_to_multiple_destinations",
+      wraps=planner.get_path_to_multiple_destinations,
+    ) as multi,
+    patch.object(planner, "get_distance") as distance,
+  ):
     search.calculate()
-    assert shortest.call_count == int(position is not None and bool(targets))
+    if position is not None and targets:
+      multi.assert_called_once_with(EntityID(position), set(map(EntityID, targets)))
+    else:
+      multi.assert_not_called()
+    distance.assert_not_called()
   assert search.get_target_entity_id() == (
     EntityID(expected) if expected is not None else None
   )
 
 
-def test_explicit_a_star_uses_distances() -> None:
-  start, near, far = map(EntityID, range(1, 4))
-  planner = Mock(spec=AStarPathPlanning)
-  planner.get_path_to_multiple_destinations.return_value = []
-  planner.get_distance.side_effect = lambda source, target: 1 if target == near else 5
+class LegacyPlanner(PathPlanning):
+  def get_path_to_multiple_destinations(
+    self, from_entity_id: EntityID, destination_entity_ids: set[EntityID]
+  ) -> list[EntityID]:
+    return []
+
+  def get_path(
+    self, from_entity_id: EntityID, to_entity_id: EntityID
+  ) -> list[EntityID]:
+    return []
+
+  def get_distance(self, from_entity_id: EntityID, to_entity_id: EntityID) -> float:
+    return {EntityID(2): 1, EntityID(3): 5}.get(to_entity_id, float("inf"))
+
+  def calculate(self) -> PathPlanning:
+    return self
+
+
+def test_legacy_planner_with_empty_multi_destination_stub() -> None:
+  start, near, far, isolated = map(EntityID, range(1, 5))
+  planner = LegacyPlanner(Mock(), Mock(), Mock(), Mock(), Mock())
   search = make_search(start, planner)
-  search._unreached_building_ids = {near, far}
+  search._unreached_building_ids = {near, far, isolated}
   search.calculate()
   assert search.get_target_entity_id() == near
+  search._unreached_building_ids = {isolated}
+  search.calculate()
+  assert search.get_target_entity_id() is None
+
+
+def test_a_star_reconstructs_multi_destination_path() -> None:
+  start, via, goal, far = map(EntityID, range(1, 5))
+  world = Mock()
+  world.get_entities_of_types.return_value = []
+  planner = AStarPathPlanning(Mock(), world, Mock(), Mock(), Mock())
+  planner._graph = {start: {via, far}, via: {goal}}
+  world.get_distance.side_effect = lambda u, v: 5 if v == far else 1
+  assert planner.get_path_to_multiple_destinations(start, {goal, far}) == [
+    start,
+    via,
+    goal,
+  ]
+  assert planner.get_path_to_multiple_destinations(start, set()) == []
+  assert planner.get_path(start, far) == [start, far]

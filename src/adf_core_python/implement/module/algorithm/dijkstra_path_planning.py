@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import heapq
-from itertools import count
-from typing import Callable
+from collections.abc import Iterable
 
 from rcrscore.entities import Area, Building, EntityID, Road
 
@@ -12,9 +10,12 @@ from adf_core_python.core.agent.info.scenario_info import ScenarioInfo
 from adf_core_python.core.agent.info.world_info import WorldInfo
 from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
+from adf_core_python.implement.module.algorithm._shortest_path import dijkstra
 
 
 class DijkstraPathPlanning(PathPlanning):
+  supports_multiple_destinations = True
+
   def __init__(
     self,
     agent_info: AgentInfo,
@@ -49,54 +50,31 @@ class DijkstraPathPlanning(PathPlanning):
   def get_path(
     self, from_entity_id: EntityID, to_entity_id: EntityID
   ) -> list[EntityID]:
-    path, _ = self._shortest_path(from_entity_id, lambda node: node == to_entity_id)
+    path, _ = self._shortest_path(from_entity_id, {to_entity_id})
     return path
 
   def get_path_to_multiple_destinations(
     self, from_entity_id: EntityID, destination_entity_ids: set[EntityID]
   ) -> list[EntityID]:
-    path, _ = self._shortest_path(
-      from_entity_id, lambda node: node in destination_entity_ids
-    )
+    path, _ = self._shortest_path(from_entity_id, destination_entity_ids)
     return path
 
   def is_goal(self, entity_id: EntityID, target_ids: set[EntityID]) -> bool:
     return entity_id in target_ids
 
   def get_distance(self, from_entity_id: EntityID, to_entity_id: EntityID) -> float:
-    _, distance = self._shortest_path(from_entity_id, lambda node: node == to_entity_id)
+    _, distance = self._shortest_path(from_entity_id, {to_entity_id})
     return distance
 
   def _shortest_path(
-    self, source: EntityID, is_target: Callable[[EntityID], bool]
+    self, source: EntityID, targets: set[EntityID]
   ) -> tuple[list[EntityID], float]:
     if source not in self.graph:
       return [], float("inf")
 
-    sequence = count()
-    queue: list[tuple[float, int, EntityID]] = [(0.0, next(sequence), source)]
-    distances = {source: 0.0}
-    previous: dict[EntityID, EntityID] = {}
+    return dijkstra(source, targets, self._neighbors)
 
-    while queue:
-      current_distance, _, current = heapq.heappop(queue)
-      if current_distance > distances[current]:
-        continue
-      if is_target(current):
-        path = [current]
-        while current in previous:
-          current = previous[current]
-          path.append(current)
-        path.reverse()
-        return path, current_distance
-
-      for neighbor, weight in self.graph.get(current, []):
-        if neighbor not in self.graph:
-          continue
-        new_distance = current_distance + weight
-        if new_distance < distances.get(neighbor, float("inf")):
-          distances[neighbor] = new_distance
-          previous[neighbor] = current
-          heapq.heappush(queue, (new_distance, next(sequence), neighbor))
-
-    return [], float("inf")
+  def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
+    for neighbor, weight in self.graph[node]:
+      if neighbor in self.graph:
+        yield neighbor, weight

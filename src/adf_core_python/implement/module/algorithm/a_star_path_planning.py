@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from rcrscore.entities import Area, Building, Entity, EntityID, Road
 
 from adf_core_python.core.agent.develop.develop_data import DevelopData
@@ -10,9 +12,12 @@ from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import (
   PathPlanning,
 )
+from adf_core_python.implement.module.algorithm._shortest_path import dijkstra
 
 
 class AStarPathPlanning(PathPlanning):
+  supports_multiple_destinations = True
+
   def __init__(
     self,
     agent_info: AgentInfo,
@@ -62,7 +67,13 @@ class AStarPathPlanning(PathPlanning):
   def get_path_to_multiple_destinations(
     self, from_entity_id: EntityID, destination_entity_ids: set[EntityID]
   ) -> list[EntityID]:
-    return []
+    # 全候補へのヒューリスティック計算を避け、複数目的地では h = 0 とする。
+    path, _ = dijkstra(from_entity_id, destination_entity_ids, self._neighbors)
+    return path
+
+  def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
+    for neighbor in self._graph.get(node, ()):
+      yield neighbor, self.distance(node, neighbor)
 
   def heuristic(self, from_entity_id: EntityID, to_entity_id: EntityID) -> float:
     # Implement a heuristic function, for example, Euclidean distance
