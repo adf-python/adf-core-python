@@ -12,6 +12,9 @@ from adf_core_python.core.component.module.algorithm.clustering import Clusterin
 from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
 from adf_core_python.core.component.module.complex.search import Search
 from adf_core_python.core.logger.logger import get_agent_logger
+from adf_core_python.implement.module.algorithm.dijkstra_path_planning import (
+  DijkstraPathPlanning,
+)
 
 
 class SampleSearch(Search):
@@ -42,7 +45,7 @@ class SampleSearch(Search):
       PathPlanning,
       module_manager.get_module(
         "SampleSearch.PathPlanning",
-        "adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning",
+        "adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning",
       ),
     )
 
@@ -74,10 +77,18 @@ class SampleSearch(Search):
 
   def calculate(self) -> Search:
     position = self._agent_info.get_position_entity_id()
-    if position is None:
+    if position is None or not self._unreached_building_ids:
       self._result = None
       return self
 
+    if isinstance(self._path_planning, DijkstraPathPlanning):
+      path = self._path_planning.get_path_to_multiple_destinations(
+        position, self._unreached_building_ids
+      )
+      self._result = path[-1] if path else None
+      return self
+
+    # A* など複数目的地の探索が未実装のモジュールでは従来の距離比較を使う。
     nearest_building_id: Optional[EntityID] = None
     nearest_distance = float("inf")
     for building_id in self._unreached_building_ids:
