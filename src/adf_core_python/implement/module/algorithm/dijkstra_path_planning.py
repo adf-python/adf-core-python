@@ -10,7 +10,7 @@ from adf_core_python.core.agent.info.scenario_info import ScenarioInfo
 from adf_core_python.core.agent.info.world_info import WorldInfo
 from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import PathPlanning
-from adf_core_python.implement.module.algorithm._shortest_path import dijkstra
+from adf_core_python.implement.module.algorithm._shortest_path import shortest_path
 
 
 class DijkstraPathPlanning(PathPlanning):
@@ -72,7 +72,7 @@ class DijkstraPathPlanning(PathPlanning):
     if source not in self.graph:
       return [], float("inf")
 
-    return dijkstra(source, targets, self._neighbors)
+    return shortest_path(source, targets, self._neighbors)
 
   def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
     for neighbor, weight in self.graph[node]:

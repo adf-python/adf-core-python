@@ -49,9 +49,10 @@ def test_nearest_reachable_building(
     roads.append(road)
   world = Mock()
   world.get_entities_of_types.return_value = roads
-  world.get_distance.side_effect = lambda entity_id1, entity_id2: weights[
-    entity_id1, entity_id2
-  ]
+  positions = {start: 0, far: 10, via: 1, near: 3, isolated: 2}
+  world.get_distance.side_effect = lambda entity_id1, entity_id2: abs(
+    positions[entity_id1] - positions[entity_id2]
+  )
   planner = planner_type(Mock(), world, Mock(), Mock(), Mock())
   search = make_search(EntityID(position) if position is not None else None, planner)
   search._unreached_building_ids = set(map(EntityID, targets))
@@ -110,7 +111,7 @@ def test_a_star_reconstructs_multi_destination_path() -> None:
   world = Mock()
   world.get_entities_of_types.return_value = []
   planner = AStarPathPlanning(Mock(), world, Mock(), Mock(), Mock())
-  planner._graph = {start: {via, far}, via: {goal}}
+  planner._graph = {start: {via, far}, via: {goal}, goal: set(), far: set()}
   world.get_distance.side_effect = lambda u, v: 5 if v == far else 1
   assert planner.get_path_to_multiple_destinations(start, {goal, far}) == [
     start,
@@ -119,3 +120,24 @@ def test_a_star_reconstructs_multi_destination_path() -> None:
   ]
   assert planner.get_path_to_multiple_destinations(start, set()) == []
   assert planner.get_path(start, far) == [start, far]
+
+
+def test_multi_goal_a_star_skips_a_dead_end_away_from_both_targets() -> None:
+  start, detour, via, goal, far = map(EntityID, range(1, 6))
+  positions = {start: 0, detour: -1, via: 2, goal: 3, far: 5}
+  world = Mock()
+  world.get_entities_of_types.return_value = []
+  world.get_distance.side_effect = lambda u, v: abs(positions[u] - positions[v])
+  planner = AStarPathPlanning(Mock(), world, Mock(), Mock(), Mock())
+  planner._graph = {
+    start: {detour, via, far},
+    detour: {start},
+    via: {goal},
+    goal: set(),
+    far: set(),
+  }
+  with patch.object(planner, "_neighbors", wraps=planner._neighbors) as expand:
+    path = planner.get_path_to_multiple_destinations(start, {goal, far})
+
+  assert path == [start, via, goal]
+  assert [call.args[0] for call in expand.call_args_list] == [start, via]

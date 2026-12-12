@@ -12,7 +12,7 @@ from adf_core_python.core.agent.module.module_manager import ModuleManager
 from adf_core_python.core.component.module.algorithm.path_planning import (
   PathPlanning,
 )
-from adf_core_python.implement.module.algorithm._shortest_path import dijkstra
+from adf_core_python.implement.module.algorithm._shortest_path import shortest_path
 
 
 class AStarPathPlanning(PathPlanning):
@@ -67,8 +67,15 @@ class AStarPathPlanning(PathPlanning):
   def get_path_to_multiple_destinations(
     self, from_entity_id: EntityID, destination_entity_ids: set[EntityID]
   ) -> list[EntityID]:
-    # 全候補へのヒューリスティック計算を避け、複数目的地では h = 0 とする。
-    path, _ = dijkstra(from_entity_id, destination_entity_ids, self._neighbors)
+    if from_entity_id in destination_entity_ids:
+      return [from_entity_id]
+    targets = destination_entity_ids.intersection(self._graph)
+
+    def estimate(node: EntityID) -> float:
+      # The nearest straight-line distance bounds the cost to any reachable goal.
+      return min(self.heuristic(node, target) for target in targets)
+
+    path, _ = shortest_path(from_entity_id, targets, self._neighbors, estimate)
     return path
 
   def _neighbors(self, node: EntityID) -> Iterable[tuple[EntityID, float]]:
