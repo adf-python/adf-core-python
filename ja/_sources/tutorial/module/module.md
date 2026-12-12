@@ -8,8 +8,8 @@
 
 ```yaml
 SampleSearch:
-    PathPlanning: src.<your_team_name>.module.complex.sample_search.SampleSearch
-    Clustering: src.<your_team_name>.module.complex.sample_search.SampleClustering
+    PathPlanning: adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning
+    Clustering: adf_core_python.implement.module.algorithm.k_means_clustering.KMeansClustering
 ```
 
 この場合、`SampleSearch` というモジュールで使用される、`PathPlanning` と `Clustering` というモジュールを指定しています。
@@ -41,7 +41,7 @@ class SampleSearch(Search):
             # モジュールの取得
             module_manager.get_module(
                 # モジュールの名前
-                "DefaultSearch.Clustering",
+                "SampleSearch.Clustering",
                 # 上記のモジュールの名前が指定されていない場合のデフォルトのモジュールのパス
                 "adf_core_python.implement.module.algorithm.k_means_clustering.KMeansClustering",
             ),
@@ -54,9 +54,9 @@ class SampleSearch(Search):
             # モジュールの取得
             module_manager.get_module(
                 # モジュールの名前
-                "DefaultSearch.PathPlanning",
+                "SampleSearch.PathPlanning",
                 # 上記のモジュールの名前が指定されていない場合のデフォルトのモジュールのパス
-                "adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning",
+                "adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning",
             ),
         )
 
@@ -64,6 +64,12 @@ class SampleSearch(Search):
         self.register_sub_module(self._clustering)
         self.register_sub_module(self._path_planning)
 ```
+
+## 最寄りの目的地を選ぶ
+
+`PathPlanning.get_nearest_destination(source, destinations)` は、現在地からの経路の総コストが最小の目的地の ID を返します。現在地が候補に含まれる場合は現在地を返します。候補が空の場合や、どの候補にも到達できない場合は `None` を返します。
+
+`DijkstraPathPlanning` と `AStarPathPlanning` は複数の候補を一度に探索します。独自の `PathPlanning` で一括探索を使うには、`get_path_to_multiple_destinations` が最寄りの目的地までの経路を返すように実装し、クラス属性 `supports_multiple_destinations = True` を設定してください。到達できない場合は空リストを返します。既定の `False` では、従来どおり候補ごとに `get_distance` を呼び出します。
 
 ## モジュールの種類について
 

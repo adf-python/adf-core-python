@@ -473,7 +473,8 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">モジュールの指定方法</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">モジュールの読み込み方法</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">モジュールの種類について</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">最寄りの目的地を選ぶ</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">モジュールの種類について</a></li>
 </ul>
             </nav>
         </div>
@@ -492,8 +493,8 @@
 <p>モジュールを指定するには、module.yamlにモジュールの名前とパスを記述します。</p>
 <p>例えば、以下のように記述します：</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">SampleSearch</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">PathPlanning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">src.&lt;your_team_name&gt;.module.complex.sample_search.SampleSearch</span>
-<span class="w">    </span><span class="nt">Clustering</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">src.&lt;your_team_name&gt;.module.complex.sample_search.SampleClustering</span>
+<span class="w">    </span><span class="nt">PathPlanning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning</span>
+<span class="w">    </span><span class="nt">Clustering</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">adf_core_python.implement.module.algorithm.k_means_clustering.KMeansClustering</span>
 </pre></div>
 </div>
 <p>この場合、<code class="docutils literal notranslate"><span class="pre">SampleSearch</span></code> というモジュールで使用される、<code class="docutils literal notranslate"><span class="pre">PathPlanning</span></code> と <code class="docutils literal notranslate"><span class="pre">Clustering</span></code> というモジュールを指定しています。</p>
@@ -523,7 +524,7 @@
             <span class="c1"># モジュールの取得</span>
             <span class="n">module_manager</span><span class="o">.</span><span class="n">get_module</span><span class="p">(</span>
                 <span class="c1"># モジュールの名前</span>
-                <span class="s2">"DefaultSearch.Clustering"</span><span class="p">,</span>
+                <span class="s2">"SampleSearch.Clustering"</span><span class="p">,</span>
                 <span class="c1"># 上記のモジュールの名前が指定されていない場合のデフォルトのモジュールのパス</span>
                 <span class="s2">"adf_core_python.implement.module.algorithm.k_means_clustering.KMeansClustering"</span><span class="p">,</span>
             <span class="p">),</span>
@@ -536,9 +537,9 @@
             <span class="c1"># モジュールの取得</span>
             <span class="n">module_manager</span><span class="o">.</span><span class="n">get_module</span><span class="p">(</span>
                 <span class="c1"># モジュールの名前</span>
-                <span class="s2">"DefaultSearch.PathPlanning"</span><span class="p">,</span>
+                <span class="s2">"SampleSearch.PathPlanning"</span><span class="p">,</span>
                 <span class="c1"># 上記のモジュールの名前が指定されていない場合のデフォルトのモジュールのパス</span>
-                <span class="s2">"adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning"</span><span class="p">,</span>
+                <span class="s2">"adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning"</span><span class="p">,</span>
             <span class="p">),</span>
         <span class="p">)</span>
 
@@ -549,7 +550,12 @@
 </div>
 </section>
 <section id="id4">
-<h2>モジュールの種類について<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<h2>最寄りの目的地を選ぶ<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PathPlanning.get_nearest_destination(source,</span> <span class="pre">destinations)</span></code> は、現在地からの経路の総コストが最小の目的地の ID を返します。現在地が候補に含まれる場合は現在地を返します。候補が空の場合や、どの候補にも到達できない場合は <code class="docutils literal notranslate"><span class="pre">None</span></code> を返します。</p>
+<p><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning</span></code> と <code class="docutils literal notranslate"><span class="pre">AStarPathPlanning</span></code> は複数の候補を一度に探索します。独自の <code class="docutils literal notranslate"><span class="pre">PathPlanning</span></code> で一括探索を使うには、<code class="docutils literal notranslate"><span class="pre">get_path_to_multiple_destinations</span></code> が最寄りの目的地までの経路を返すように実装し、クラス属性 <code class="docutils literal notranslate"><span class="pre">supports_multiple_destinations</span> <span class="pre">=</span> <span class="pre">True</span></code> を設定してください。到達できない場合は空リストを返します。既定の <code class="docutils literal notranslate"><span class="pre">False</span></code> では、従来どおり候補ごとに <code class="docutils literal notranslate"><span class="pre">get_distance</span></code> を呼び出します。</p>
+</section>
+<section id="id5">
+<h2>モジュールの種類について<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
 <p>adf-core-pythonでは、以下のモジュールが提供されています。</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -653,7 +659,8 @@
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">モジュールの指定方法</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">モジュールの読み込み方法</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">モジュールの種類について</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">最寄りの目的地を選ぶ</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">モジュールの種類について</a></li>
 </ul>
   </nav></div>
 

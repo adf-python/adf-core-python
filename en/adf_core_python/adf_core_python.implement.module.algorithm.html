@@ -478,6 +478,7 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.get_path_to_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.get_path_to_multiple_destinations()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.heuristic"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.heuristic()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.reconstruct_path"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.reconstruct_path()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.supports_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.supports_multiple_destinations</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -489,6 +490,7 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.get_path"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.get_path()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.get_path_to_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.get_path_to_multiple_destinations()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.is_goal"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.is_goal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.supports_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.supports_multiple_destinations</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -566,6 +568,11 @@
 <span class="sig-name descname"><span class="pre">reconstruct_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">came_from</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">EntityID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">EntityID</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">EntityID</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">EntityID</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.reconstruct_path" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.supports_multiple_destinations">
+<span class="sig-name descname"><span class="pre">supports_multiple_destinations</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.supports_multiple_destinations" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 </section>
@@ -598,6 +605,11 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.is_goal">
 <span class="sig-name descname"><span class="pre">is_goal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entity_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">EntityID</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_ids</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">set</span><span class="p"><span class="pre">[</span></span><span class="pre">EntityID</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.is_goal" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.supports_multiple_destinations">
+<span class="sig-name descname"><span class="pre">supports_multiple_destinations</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.supports_multiple_destinations" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -701,6 +713,7 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.get_path_to_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.get_path_to_multiple_destinations()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.heuristic"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.heuristic()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.reconstruct_path"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.reconstruct_path()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.a_star_path_planning.AStarPathPlanning.supports_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">AStarPathPlanning.supports_multiple_destinations</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -712,6 +725,7 @@
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.get_path"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.get_path()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.get_path_to_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.get_path_to_multiple_destinations()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.is_goal"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.is_goal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#adf_core_python.implement.module.algorithm.dijkstra_path_planning.DijkstraPathPlanning.supports_multiple_destinations"><code class="docutils literal notranslate"><span class="pre">DijkstraPathPlanning.supports_multiple_destinations</span></code></a></li>
 </ul>
 </li>
 </ul>
